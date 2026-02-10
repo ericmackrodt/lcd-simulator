@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>90s LCD Simulator</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Courier New", monospace;
+        background: #1a1a1a;
+        color: #e0e0e0;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #00ff00;
+        text-shadow: 0 0 10px #00ff00;
+      }
+
+      .upload-section {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      #imageUpload {
+        display: none;
+      }
+
+      #imageUpload + label {
+        display: inline-block;
+        padding: 10px 30px;
+        background: #333;
+        border: 2px solid #666;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      #imageUpload + label:hover {
+        background: #444;
+        border-color: #00ff00;
+      }
+
+      .lcd-simulator {
+        background: #2a2a2a;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        overflow-x: auto;
+        max-width: 100%;
+      }
+
+      .display-container {
+        position: relative;
+        display: inline-block;
+        margin: 0 auto 30px;
+        background: #000;
+        padding: 20px;
+        border: 15px solid #3a3a3a;
+        border-radius: 5px;
+        box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8),
+          0 5px 20px rgba(0, 0, 0, 0.5);
+      }
+
+      #mainCanvas {
+        display: block;
+        width: auto;
+        height: auto;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      .canvas-wrapper {
+        position: relative;
+        display: inline-block;
+        padding: 4px;
+        /* Chamfer - 4px flat beveled edge around LCD */
+        box-shadow: 
+                /* Top edge - dark */ inset 0 4px 0 0
+            rgba(0, 0, 0, 0.6),
+          /* Left edge - dark */ inset 4px 0 0 0 rgba(0, 0, 0, 0.6),
+          /* Bottom edge - light */ inset 0 -4px 0 0 rgba(50, 50, 50, 0.3),
+          /* Right edge - light */ inset -4px 0 0 0 rgba(50, 50, 50, 0.3);
+      }
+
+      .canvas-wrapper::before {
+        display: none;
+      }
+
+      /* Canvas has no effects - it's just the LCD display area */
+      #mainCanvas {
+        display: block;
+      }
+
+      .laptop-bezel {
+        padding: 50px 40px 70px 40px;
+        background: #1d1d1d; /* Flat matte plastic */
+        border: 2px solid #0a0a0a;
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.9); /* Just drop shadow, no inset */
+        position: relative;
+      }
+
+      /* ThinkPad logo area at top */
+      .laptop-bezel::before {
+        content: "ThinkPad";
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 10px;
+        color: #555;
+        font-family: Arial, sans-serif;
+        font-weight: bold;
+        letter-spacing: 2px;
+      }
+
+      /* Bottom text area */
+      .laptop-bezel::after {
+        content: "";
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 60%;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(80, 80, 80, 0.3) 50%,
+          transparent 100%
+        );
+      }
+
+      .laptop-bezel.hidden {
+        padding: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+      }
+
+      .laptop-bezel.hidden::before,
+      .laptop-bezel.hidden::after {
+        display: none;
+      }
+
+      .lcd-overlay {
+        position: absolute;
+        top: 4px; /* Skip wrapper padding */
+        left: 4px; /* Skip wrapper padding */
+        right: 4px;
+        bottom: 4px;
+        pointer-events: none;
+      }
+
+      /* Chamfer overlay - sits on top of everything to show the bezel edge */
+
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .control-group label {
+        font-size: 14px;
+        color: #aaa;
+      }
+
+      select,
+      input[type="range"] {
+        padding: 8px;
+        background: #333;
+        border: 1px solid #666;
+        color: #e0e0e0;
+        font-family: inherit;
+        font-size: 14px;
+      }
+
+      #viewAngle {
+        width: 100%;
+        height: 6px;
+        background: #333;
+        outline: none;
+        border-radius: 3px;
+        padding: 0;
+      }
+
+      #viewAngle::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        background: #00ff00;
+        cursor: pointer;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #00ff00;
+      }
+
+      #viewAngle::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        background: #00ff00;
+        cursor: pointer;
+        border-radius: 50%;
+        border: none;
+        box-shadow: 0 0 10px #00ff00;
+      }
+
+      .angle-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #666;
+      }
+
+      .control-group input[type="checkbox"] {
+        margin-right: 8px;
+      }
+
+      #angleValue {
+        color: #00ff00;
+        font-weight: bold;
+      }
+
+      .slider-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .slider-value {
+        color: #00ff00;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>90s LCD Display Simulator</h1>
+
+      <div class="upload-section">
+        <input type="file" id="imageUpload" accept="image/*" />
+        <label for="imageUpload">Load Image</label>
+
+        <button id="loadVideoBtn">Load vid.mp4</button>
+      </div>
+
+      <div class="lcd-simulator">
+        <div class="display-container">
+          <div class="laptop-bezel" id="laptopBezel">
+            <div class="canvas-wrapper">
+              <canvas id="mainCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="control-group">
+            <label for="resolution">Display Resolution:</label>
+            <select id="resolution">
+              <optgroup label="Laptops">
+                <option value="640x480">640×480 (VGA)</option>
+                <option value="800x600" selected>800×600 (SVGA)</option>
+                <option value="1024x768">1024×768 (XGA)</option>
+              </optgroup>
+              <optgroup label="Handhelds - Portrait">
+                <option value="160x160">160×160 (Palm Pilot)</option>
+                <option value="240x320">240×320 (Pocket PC)</option>
+              </optgroup>
+              <optgroup label="Handhelds - Landscape">
+                <option value="320x240">320×240 (Pocket PC)</option>
+                <option value="640x240">640×240 (HP Jornada)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="scalingMode">Image Scaling:</label>
+            <select id="scalingMode">
+              <option value="centered">Centered (1:1, black borders)</option>
+              <option value="stretched" selected>
+                Stretched (fill screen)
+              </option>
+              <option value="aspect">Aspect-correct (may blur)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="displayMode">Display Type:</label>
+            <select id="displayMode">
+              <option value="stn-color">
+                STN Color - Green Mode (90s Laptop)
+              </option>
+              <option value="stn-blue">
+                STN Color - Blue Mode (90s Laptop)
+              </option>
+              <option value="monochrome-green">
+                Monochrome Green (P1 Terminal)
+              </option>
+              <option value="monochrome-amber">
+                Monochrome Amber (P3 Ergonomic)
+              </option>
+              <option value="monochrome-blue">
+                Monochrome Blue (ThinkPad)
+              </option>
+              <option value="monochrome-white">Monochrome White/Gray</option>
+              <option value="handheld">Windows CE Handheld</option>
+              <option value="cstn">Color Laptop - CSTN (Beige 90s)</option>
+              <option value="early-tft">Early TFT</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <input type="checkbox" id="enableSimulation" checked />
+              Enable LCD Simulation
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <input type="checkbox" id="showBezel" checked />
+              Show Laptop Bezel
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label for="colorDepth">Color Depth:</label>
+            <select id="colorDepth">
+              <option value="original">Original</option>
+              <option value="16">16 colors</option>
+              <option value="256" selected>256 colors</option>
+              <option value="4096">4096 colors (12-bit)</option>
+              <option value="65536">65536 colors (16-bit)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="viewAngle"
+              >Horizontal Viewing Angle: <span id="angleValue">0°</span></label
+            >
+            <input type="range" id="viewAngle" min="-90" max="90" value="0" />
+
+            <label for="verticalViewAngle"
+              >Vertical Viewing Angle:
+              <span id="verticalAngleValue">0°</span></label
+            >
+            <input
+              type="range"
+              id="verticalViewAngle"
+              min="-90"
+              max="90"
+              value="0"
+            />
+            <div class="angle-labels">
+              <span>Left</span>
+              <span>Center</span>
+              <span>Right</span>
+            </div>
+          </div>
+
+          <div class="control-group slider-group">
+            <label for="crosstalk"
+              >Crosstalk (Passive-Matrix):
+              <span id="crosstalkValue" class="slider-value">50</span></label
+            >
+            <input type="range" id="crosstalk" min="0" max="100" value="50" />
+          </div>
+
+          <div class="control-group slider-group">
+            <label for="saturation"
+              >Signal Saturation:
+              <span id="saturationValue" class="slider-value">100</span>%</label
+            >
+            <input type="range" id="saturation" min="0" max="200" value="100" />
+          </div>
+
+          <div class="control-group slider-group">
+            <label for="blackLevel"
+              >Backlight Bleed:
+              <span id="blackLevelValue" class="slider-value">100</span>%</label
+            >
+            <input type="range" id="blackLevel" min="0" max="100" value="100" />
+          </div>
+
+          <div class="control-group slider-group">
+            <label for="unevenBacklight"
+              >Uneven Backlight:
+              <span id="unevenBacklightValue" class="slider-value">30</span
+              >%</label
+            >
+            <input
+              type="range"
+              id="unevenBacklight"
+              min="0"
+              max="100"
+              value="30"
+            />
+          </div>
+
+          <div class="control-group slider-group">
+            <label for="backlightKelvin"
+              >Backlight Temperature:
+              <span id="backlightKelvinValue" class="slider-value">6500</span
+              >K</label
+            >
+            <input
+              type="range"
+              id="backlightKelvin"
+              min="3000"
+              max="10000"
+              step="100"
+              value="6500"
+            />
+          </div>
+
+          <div class="control-group">
+            <label>
+              <input type="checkbox" id="enableDither" checked />
+              Enable Dithering
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <input type="checkbox" id="enableMatrixOverlay" checked />
+              Show Matrix Grid (LC cells)
+            </label>
+            <label>
+              <input type="checkbox" id="enablePixelGrid" checked />
+              Show Pixel Grid (gaps)
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/index.ts"></script>
+  </body>
+</html>
