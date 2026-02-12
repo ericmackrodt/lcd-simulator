@@ -4,7 +4,10 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": { "lcd-sim": ["./src/index.ts"] },
+    "types": ["node"]
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "example/**/*", "vite-env.d.ts", "vite.config.ts"]
 }
