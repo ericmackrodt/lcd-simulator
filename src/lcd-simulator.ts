@@ -1,4 +1,4 @@
-import { processImageData, wasmReady } from "./wasm-init";
+import { processPixels, wasmReady } from "./wasm-init";
 
 export enum MonitorType {
   STN_COLOR = "stn-color",
@@ -55,6 +55,7 @@ export class LCDSimulator {
   private _scalingMode: ScalingMode = "stretched";
 
   private _wasmReady = false;
+  private _workerIdle = true;
   private readonly _boundRender: () => void;
 
   // ─── Timing ────────────────────────────────────────────────────────────────
@@ -273,13 +274,13 @@ export class LCDSimulator {
 
     if (!this._enableSimulation || !this._wasmReady) return;
 
-    // Full canvas including safe area — the bezel is part of the LCD glass.
     const imageData = ctx.getImageData(0, 0, canvasW, canvasH);
-
     const t0 = performance.now();
 
-    processImageData(
-      imageData,
+    processPixels(
+      imageData.data,
+      canvasW,
+      canvasH,
       MONITOR_TYPE_TO_INT[this._monitorType],
       this._horizontalViewAngle,
       this._verticalViewAngle,
@@ -293,9 +294,7 @@ export class LCDSimulator {
       this._enableMatrixOverlay,
       this._enablePixelGrid
     );
-
     this.recordTiming(performance.now() - t0);
-
     ctx.putImageData(imageData, 0, 0);
 
     // Log once per 60-frame window so the console isn't flooded.

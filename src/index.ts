@@ -3,4 +3,4 @@
  */
 
 export { ColorDepth, LCDSimulator, MonitorType } from "./lcd-simulator";
-export { processImageData, wasmReady } from "./wasm-init";
+export { processImageData, wasmReady } from "./wasm-worker-client";

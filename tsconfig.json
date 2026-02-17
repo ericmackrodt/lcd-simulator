@@ -9,5 +9,6 @@
     "paths": { "lcd-sim": ["./src/index.ts"] },
     "types": ["node"]
   },
-  "include": ["src/**/*", "example/**/*", "vite-env.d.ts", "vite.config.ts"]
+  "include": ["src/**/*", "example/**/*", "vite-env.d.ts", "vite.config.ts"],
+  "exclude": ["assembly"]
 }

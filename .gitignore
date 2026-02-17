@@ -18,3 +18,4 @@ example/dist/
 .parcel-cache/
 src/main.wasm
 build/
+static/

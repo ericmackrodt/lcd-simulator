@@ -89,17 +89,18 @@ function ensureMemoryAndInit(width: number, height: number): void {
   }
 }
 
-// ─── Public API ───────────────────────────────────────────────────────────────
+// Reused view over WASM pixel buffer to avoid per-frame allocations
+let wasmView: Uint8Array | null = null;
+let wasmViewBytes = 0;
 
 /**
- * Run one LCD frame on the provided ImageData in-place.
- * No-op if WASM hasn't loaded yet.
- *
- * Parameters are passed directly — no object allocation per frame.
- * Argument order here matches the AssemblyScript processFrame() exactly.
+ * Run one LCD frame on a raw pixel buffer (RGBA, width × height × 4 bytes).
+ * No-op if WASM hasn't loaded yet. Reuses internal views when dimensions unchanged.
  */
-export function processImageData(
-  imageData: ImageData,
+export function processPixels(
+  data: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
   monitorType: number,
   horizontalViewAngle: number,
   verticalViewAngle: number,
@@ -115,14 +116,18 @@ export function processImageData(
 ): void {
   if (!wasmExports) return;
 
-  const { width, height, data } = imageData;
   const pixelBytes = width * height * 4;
-
   ensureMemoryAndInit(width, height);
 
-  new Uint8Array(wasmExports.memory.buffer, pixelBufferOffset, pixelBytes).set(
-    data
-  );
+  if (pixelBytes !== wasmViewBytes) {
+    wasmView = new Uint8Array(
+      wasmExports.memory.buffer,
+      pixelBufferOffset,
+      pixelBytes
+    );
+    wasmViewBytes = pixelBytes;
+  }
+  wasmView!.set(data);
 
   wasmExports.processFrame(
     width,
@@ -141,7 +146,5 @@ export function processImageData(
     enablePixelGrid ? 1 : 0
   );
 
-  data.set(
-    new Uint8Array(wasmExports.memory.buffer, pixelBufferOffset, pixelBytes)
-  );
+  data.set(wasmView!);
 }

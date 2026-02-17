@@ -21,8 +21,8 @@
   ],
   "scripts": {
     "clean": "rm -rf dist .parcel-cache",
-    "asbuild": "asc assembly/index.ts -o build/main.wasm -t build/main.wat && cp build/main.wasm static/main.wasm && cp build/main.wasm src/main.wasm",
-    "asbuild:optimized": "asc assembly/index.ts -o build/main.wasm -t build/main.wat -O3 && cp build/main.wasm static/main.wasm && cp build/main.wasm src/main.wasm",
+    "asbuild": "asc assembly/index.ts -o build/main.wasm -t build/main.wat && mkdir -p static && cp build/main.wasm static/main.wasm && cp build/main.wasm src/main.wasm",
+    "asbuild:optimized": "asc assembly/index.ts --target release && mkdir -p static && cp build/main.wasm static/main.wasm && cp build/main.wasm src/main.wasm",
     "example": "yarn --cwd example dev",
     "build": "yarn asbuild:optimized && vite build",
     "build:example": "yarn asbuild:optimized && yarn --cwd example build",
